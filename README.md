@@ -83,6 +83,15 @@ When setting up a new Mac, you may want to install some common [Homebrew](http:/
 
 Some of the functionality of these dotfiles depends on formulae installed by `brew.sh`. If you don’t plan to run `brew.sh`, you should look carefully through the script and manually install any particularly important ones. A good example is Bash/Git completion: the dotfiles use a special version from Homebrew.
 
+### Omarchy Settings Sync
+
+On [Omarchy](https://omarchy.org/) machines this repository doubles as an
+Omarchy Settings Sync catalog: `features.toml` lists each customization as a
+switch the plugin applies and reverts per machine, `machines/` stores each
+machine’s choices, and [`SYNC.md`](SYNC.md) documents the
+source-to-destination mapping and conditions. The classic `bootstrap.sh`
+install above keeps working unchanged.
+
 ## Feedback
 
 Suggestions/improvements

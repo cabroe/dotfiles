@@ -1,0 +1,638 @@
+# Settings catalog for this repository, read by Omarchy Settings Sync.
+# One [[feature]] per behavior the user recognizes; SYNC.md documents the
+# source-to-destination mapping. Validate with:
+#   python3 <plugin>/plugin/features.py validate <this checkout>
+version = 1
+
+[[feature]]
+id = "shell-prompt"
+title = "Solarized shell prompt"
+summary = "Two-line bash prompt with Git status in Solarized colors (~/.bash_prompt)."
+app = "bash"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".bash_prompt"
+dest = "~/.bash_prompt"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.bashrc"
+text = '''
+[ -r "$HOME/.bash_prompt" ] && [ -f "$HOME/.bash_prompt" ] && source "$HOME/.bash_prompt"
+'''
+
+[[feature]]
+id = "shell-exports"
+title = "Shell environment variables"
+summary = "Default editor, history size, locale, pager and Node/Python settings (~/.exports)."
+app = "bash"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".exports"
+dest = "~/.exports"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.bashrc"
+text = '''
+[ -r "$HOME/.exports" ] && [ -f "$HOME/.exports" ] && source "$HOME/.exports"
+'''
+
+[[feature]]
+id = "shell-aliases"
+title = "Shell aliases"
+summary = "Navigation shortcuts, colored ls/grep and utility aliases (~/.aliases)."
+app = "bash"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".aliases"
+dest = "~/.aliases"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.bashrc"
+text = '''
+[ -r "$HOME/.aliases" ] && [ -f "$HOME/.aliases" ] && source "$HOME/.aliases"
+'''
+
+[[feature]]
+id = "shell-functions"
+title = "Shell helper functions"
+summary = "mkd, targz, fs, dataurl, server, tre and the other bash functions (~/.functions)."
+app = "bash"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".functions"
+dest = "~/.functions"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.bashrc"
+text = '''
+[ -r "$HOME/.functions" ] && [ -f "$HOME/.functions" ] && source "$HOME/.functions"
+'''
+
+[[feature]]
+id = "bash-shell-options"
+title = "Bash options and tab completion"
+summary = "~/bin on PATH, shopt settings (histappend, cdspell, autocd, globstar) and bash-completion."
+app = "bash"
+default = "ask"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.bashrc"
+text = '''
+# Add `~/bin` to the `$PATH`
+export PATH="$HOME/bin:$PATH";
+
+# Load the user-local shell extensions, when present:
+# * ~/.path can be used to extend `$PATH`.
+# * ~/.extra can be used for other settings you don’t want to commit.
+for file in ~/.{path,extra}; do
+	[ -r "$file" ] && [ -f "$file" ] && source "$file";
+done;
+unset file;
+
+# Case-insensitive globbing (used in pathname expansion)
+shopt -s nocaseglob;
+
+# Append to the Bash history file, rather than overwriting it
+shopt -s histappend;
+
+# Autocorrect typos in path names when using `cd`
+shopt -s cdspell;
+
+# Enable some Bash 4 features when possible:
+# * `autocd`, e.g. `**/qux` will enter `./foo/bar/baz/qux`
+# * Recursive globbing, e.g. `echo **/*.txt`
+for option in autocd globstar; do
+	shopt -s "$option" 2> /dev/null;
+done;
+
+# Add tab completion for many Bash commands
+if which brew &> /dev/null && [ -f "$(brew --prefix)/share/bash-completion/bash_completion" ]; then
+	source "$(brew --prefix)/share/bash-completion/bash_completion";
+elif [ -f /etc/bash_completion ]; then
+	source /etc/bash_completion;
+fi;
+
+# Enable tab completion for `g` by marking it as an alias for `git`
+if type _git &> /dev/null && [ -f /usr/local/etc/bash_completion.d/git-completion.bash ]; then
+	complete -o default -o nospace -F _git g;
+fi;
+
+# Add tab completion for SSH hostnames based on ~/.ssh/config, ignoring wildcards
+[ -e "$HOME/.ssh/config" ] && complete -o "default" -o "nospace" -W "$(grep "^Host" ~/.ssh/config | grep -v "[?*]" | cut -d " " -f2- | tr ' ' '\n')" scp sftp ssh;
+
+# Add tab completion for `defaults read|write NSGlobalDomain`
+# You could just use `-g` instead, but I like being explicit
+complete -W "NSGlobalDomain" defaults;
+
+# Add `killall` tab completion for common apps
+complete -o "nospace" -W "Contacts Calendar Dock Finder Mail Safari iTunes SystemUIServer Terminal Twitter" killall;
+'''
+
+[[feature]]
+id = "readline-inputrc"
+title = "Readline key behavior"
+summary = "Case-insensitive completion, history search on arrow keys and UTF-8 input (~/.inputrc)."
+app = "bash"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".inputrc"
+dest = "~/.inputrc"
+
+[[feature]]
+id = "git-aliases"
+title = "Git aliases"
+summary = "The [alias] section: g l, g s, g ca, g go and the other shortcuts."
+app = "git"
+default = "ask"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.gitconfig"
+text = '''
+[alias]
+
+	# View abbreviated SHA, description, and history graph of the latest 20 commits
+	l = log --pretty=oneline -n 20 --graph --abbrev-commit
+
+	# View the current working tree status using the short format
+	s = status -s
+
+	# Show the diff between the latest commit and the current state
+	d = !"git diff-index --quiet HEAD -- || clear; git --no-pager diff --patch-with-stat"
+
+	# `git di $number` shows the diff between the state `$number` revisions ago and the current state
+	di = !"d() { git diff --patch-with-stat HEAD~$1; }; git diff-index --quiet HEAD -- || clear; d"
+
+	# Pull in remote changes for the current repository and all its submodules
+	p = !"git pull; git submodule foreach git pull origin master"
+
+	# Clone a repository including all submodules
+	c = clone --recursive
+
+	# Commit all changes
+	ca = !git add -A && git commit -av
+
+	# Switch to a branch, creating it if necessary
+	go = "!f() { git checkout -b \"$1\" 2> /dev/null || git checkout \"$1\"; }; f"
+
+	# Show verbose output about tags, branches or remotes
+	tags = tag -l
+	branches = branch -a
+	remotes = remote -v
+
+	# List aliases
+	aliases = config --get-regexp alias
+
+	# Amend the currently staged files to the latest commit
+	amend = commit --amend --reuse-message=HEAD
+
+	# Credit an author on the latest commit
+	credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"
+
+	# Interactive rebase with the given number of latest commits
+	reb = "!r() { git rebase -i HEAD~$1; }; r"
+
+	# Remove the old tag with this name and tag the latest commit with it.
+	retag = "!r() { git tag -d $1 && git push origin :refs/tags/$1 && git tag $1; }; r"
+
+	# Find branches containing commit
+	fb = "!f() { git branch -a --contains $1; }; f"
+
+	# Find tags containing commit
+	ft = "!f() { git describe --always --contains $1; }; f"
+
+	# Find commits by source code
+	fc = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short -S$1; }; f"
+
+	# Find commits by commit message
+	fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=$1; }; f"
+
+	# Remove branches that have already been merged with master
+	# a.k.a. ‘delete merged’
+	dm = "!git branch --merged | grep -v '\\*' | xargs -n 1 git branch -d"
+
+	# List contributors with number of commits
+	contributors = shortlog --summary --numbered
+
+	# Merge GitHub pull request on top of the current branch or,
+	# if a branch name is specified, on top of the specified branch
+	mpr = "!f() { \
+		declare currentBranch=\"$(git symbolic-ref --short HEAD)\"; \
+		declare branch=\"${2:-$currentBranch}\"; \
+		if [ $(printf \"%s\" \"$1\" | grep '^[0-9]\\+$' > /dev/null; printf $?) -eq 0 ]; then \
+			git fetch origin refs/pull/$1/head:pr/$1 && \
+			git checkout -B $branch && \
+			git rebase $branch pr/$1 && \
+			git checkout -B $branch && \
+			git merge pr/$1 && \
+			git branch -D pr/$1 && \
+			git commit --amend -m \"$(git log -1 --pretty=%B)\n\nCloses #$1.\"; \
+		fi \
+	}; f"
+'''
+
+[[feature]]
+id = "git-colors"
+title = "Git colors"
+summary = "Colored branch, diff and status output."
+app = "git"
+default = "ask"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.gitconfig"
+text = '''
+[color]
+
+	# Use colors in Git commands that are capable of colored output when
+	# outputting to the terminal. (This is the default setting in Git ≥ 1.8.4.)
+	ui = auto
+
+[color "branch"]
+
+	current = yellow reverse
+	local = yellow
+	remote = green
+
+[color "diff"]
+
+	meta = yellow bold
+	frag = magenta bold # line info
+	old = red # deletions
+	new = green # additions
+
+[color "status"]
+
+	added = yellow
+	changed = green
+	untracked = cyan
+'''
+
+[[feature]]
+id = "git-workflow"
+title = "Git workflow defaults"
+summary = "Whitespace rules, rename detection, push/merge/help defaults and the global ignore/attributes wiring."
+app = "git"
+default = "ask"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.gitconfig"
+text = '''
+[apply]
+
+	# Detect whitespace errors when applying a patch
+	whitespace = fix
+
+[core]
+
+	# Use custom `.gitignore` and `.gitattributes`
+	excludesfile = ~/.gitignore
+	attributesfile = ~/.gitattributes
+
+	# Treat spaces before tabs and all kinds of trailing whitespace as an error
+	# [default] trailing-space: looks for spaces at the end of a line
+	# [default] space-before-tab: looks for spaces before tabs at the beginning of a line
+	whitespace = space-before-tab,-indent-with-non-tab,trailing-space
+
+	# Make `git rebase` safer on macOS
+	# More info: <http://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
+	trustctime = false
+
+	# Prevent showing files whose names contain non-ASCII symbols as unversioned.
+	# http://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
+	precomposeunicode = false
+
+[diff]
+
+	# Detect copies as well as renames
+	renames = copies
+
+[diff "bin"]
+
+	# Use `hexdump` to diff binary files
+	textconv = hexdump -v -C
+
+[help]
+
+	# Automatically correct and execute mistyped commands
+	autocorrect = 1
+
+[merge]
+
+	# Include summaries of merged commits in newly created merge commit messages
+	log = true
+
+[push]
+
+	# Use the Git 1.x.x default to avoid errors on machines with old Git
+	# installations. To use `simple` instead, add this to your `~/.extra` file:
+	# `git config --global push.default simple`. See http://git.io/mMah-w.
+	default = matching
+	# Make `git push` push relevant annotated tags when pushing branches out.
+	followTags = true
+'''
+
+[[feature]]
+id = "git-gpg-sign"
+title = "Sign commits with GPG"
+summary = "Sets commit.gpgsign=true; commits fail on machines without a GPG key."
+app = "git"
+default = "off"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.gitconfig"
+text = '''
+[commit]
+
+	# https://help.github.com/articles/signing-commits-using-gpg/
+	gpgsign = true
+'''
+
+[[feature]]
+id = "git-url-shorthands"
+title = "GitHub and Gist URL shorthands"
+summary = "gh:, github:, git://, gst: and gist: shorthands for remotes."
+app = "git"
+default = "ask"
+
+[[feature.part]]
+kind = "block"
+dest = "~/.gitconfig"
+text = '''
+# URL shorthands
+
+[url "git@github.com:"]
+
+	insteadOf = "gh:"
+	pushInsteadOf = "github:"
+	pushInsteadOf = "git://github.com/"
+
+[url "git://github.com/"]
+
+	insteadOf = "github:"
+
+[url "git@gist.github.com:"]
+
+	insteadOf = "gst:"
+	pushInsteadOf = "gist:"
+	pushInsteadOf = "git://gist.github.com/"
+
+[url "git://gist.github.com/"]
+
+	insteadOf = "gist:"
+'''
+
+[[feature]]
+id = "git-global-ignore"
+title = "Global gitignore"
+summary = "Ignore OS junk files (.DS_Store, Thumbs.db, ...) in every repository (~/.gitignore)."
+app = "git"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".gitignore"
+dest = "~/.gitignore"
+
+[[feature]]
+id = "git-attributes"
+title = "Global gitattributes"
+summary = "Repository-wide Git attributes; currently only comments (~/.gitattributes)."
+app = "git"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".gitattributes"
+dest = "~/.gitattributes"
+
+[[feature]]
+id = "vim-config"
+title = "Vim configuration"
+summary = "Solarized dark Vim with central backup/swap/undo directories (~/.vimrc, ~/.vim)."
+app = "vim"
+default = "ask"
+when = ["command:vim"]
+
+[[feature.part]]
+kind = "file"
+source = ".vimrc"
+dest = "~/.vimrc"
+
+[[feature.part]]
+kind = "file"
+source = ".vim/colors/solarized.vim"
+dest = "~/.vim/colors/solarized.vim"
+
+[[feature.part]]
+kind = "file"
+source = ".vim/syntax/json.vim"
+dest = "~/.vim/syntax/json.vim"
+
+[[feature.part]]
+kind = "file"
+source = ".vim/backups/.gitkeep"
+dest = "~/.vim/backups/.gitkeep"
+
+[[feature.part]]
+kind = "file"
+source = ".vim/swaps/.gitkeep"
+dest = "~/.vim/swaps/.gitkeep"
+
+[[feature.part]]
+kind = "file"
+source = ".vim/undo/.gitkeep"
+dest = "~/.vim/undo/.gitkeep"
+
+[[feature]]
+id = "gvim-config"
+title = "GVim configuration"
+summary = "Solarized GUI Vim with Monaco font and no cursor blink (~/.gvimrc)."
+app = "vim"
+default = "ask"
+when = ["command:gvim"]
+
+[[feature.part]]
+kind = "file"
+source = ".gvimrc"
+dest = "~/.gvimrc"
+
+[[feature]]
+id = "sublime-text-settings"
+title = "Sublime Text preferences"
+summary = "Solarized dark, Monaco 13, rulers, whitespace and file exclusion settings."
+app = "sublime-text"
+default = "ask"
+when = ["command:subl"]
+
+[[feature.part]]
+kind = "file"
+source = "init/Preferences.sublime-settings"
+dest = "~/.config/sublime-text/Packages/User/Preferences.sublime-settings"
+
+[[feature]]
+id = "tmux-config"
+title = "tmux configuration"
+summary = "Vi mode keys and prefix-r configuration reload (~/.tmux.conf)."
+app = "tmux"
+default = "ask"
+when = ["command:tmux"]
+
+[[feature.part]]
+kind = "file"
+source = ".tmux.conf"
+dest = "~/.tmux.conf"
+
+[[feature]]
+id = "screen-config"
+title = "GNU screen configuration"
+summary = "No startup message, 32000-line scrollback and UTF-8 by default (~/.screenrc)."
+app = "screen"
+default = "ask"
+when = ["command:screen"]
+
+[[feature.part]]
+kind = "file"
+source = ".screenrc"
+dest = "~/.screenrc"
+
+[[feature]]
+id = "curl-defaults"
+title = "curl defaults"
+summary = "Browser user agent, automatic referer on redirects and 60s connect timeout (~/.curlrc)."
+app = "curl"
+default = "ask"
+when = ["command:curl"]
+
+[[feature.part]]
+kind = "file"
+source = ".curlrc"
+dest = "~/.curlrc"
+
+[[feature]]
+id = "wget-defaults"
+title = "wget defaults"
+summary = "Timestamping, retries, extension adjustment and server responses (~/.wgetrc)."
+app = "wget"
+default = "ask"
+when = ["command:wget"]
+
+[[feature.part]]
+kind = "file"
+source = ".wgetrc"
+dest = "~/.wgetrc"
+
+[[feature]]
+id = "gdb-config"
+title = "GDB Intel disassembly"
+summary = "Intel syntax for disassembly (~/.gdbinit)."
+app = "gdb"
+default = "ask"
+when = ["command:gdb"]
+
+[[feature.part]]
+kind = "file"
+source = ".gdbinit"
+dest = "~/.gdbinit"
+
+[[feature]]
+id = "hg-ignore"
+title = "Mercurial global ignore"
+summary = "Ignore OS junk files in Mercurial repositories (~/.hgignore)."
+app = "mercurial"
+default = "ask"
+when = ["command:hg"]
+
+[[feature.part]]
+kind = "file"
+source = ".hgignore"
+dest = "~/.hgignore"
+
+[[feature]]
+id = "editorconfig"
+title = "EditorConfig defaults"
+summary = "UTF-8, tabs, LF line endings and final newline for EditorConfig-aware editors."
+app = "editorconfig"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".editorconfig"
+dest = "~/.editorconfig"
+
+[[feature]]
+id = "hushlogin"
+title = "Quiet login"
+summary = "Suppress the system copyright notice, last-login date and message of the day (~/.hushlogin)."
+group = "system"
+default = "ask"
+
+[[feature.part]]
+kind = "file"
+source = ".hushlogin"
+dest = "~/.hushlogin"
+
+[[feature]]
+id = "macos-defaults"
+title = "macOS system defaults"
+summary = "Applies the repository's .macos script (System Preferences, Finder, Dock, ...)."
+group = "system"
+default = "off"
+when = ["command:defaults"]
+
+[[feature.part]]
+kind = "agent"
+id = "run"
+title = "Run the .macos defaults script"
+instructions = "On macOS only: review and run the repository's .macos script (./.macos from the repository root) to apply the documented macOS defaults. It asks for the administrator password. Never run it on Omarchy/Linux."
+
+[[feature]]
+id = "homebrew-packages"
+title = "Homebrew packages"
+summary = "Installs the formulae and casks listed in brew.sh."
+app = "homebrew"
+default = "off"
+when = ["command:brew"]
+
+[[feature.part]]
+kind = "agent"
+id = "run"
+title = "Install Homebrew formulae"
+instructions = "On macOS only: review and run the repository's brew.sh (./brew.sh from the repository root) to install the listed Homebrew formulae. Never run it on Omarchy/Linux; on Omarchy, install the equivalent packages with `omarchy pkg add` instead."
+
+[[feature]]
+id = "macos-terminal-profiles"
+title = "Solarized terminal profiles (macOS)"
+summary = "Solarized Dark for iTerm2 and Terminal.app."
+app = "iterm"
+default = "off"
+when = ["command:osascript"]
+
+[[feature.part]]
+kind = "file"
+source = "init/Solarized Dark.itermcolors"
+dest = "~/Library/Application Support/iTerm2/DynamicProfiles/Solarized Dark.itermcolors"
+
+[[feature.part]]
+kind = "agent"
+id = "terminal-app"
+optional = true
+title = "Import the Terminal.app profile"
+instructions = "On macOS only: import init/Solarized Dark xterm-256color.terminal into Terminal.app (open the file and confirm the import), then set it as the default profile in Terminal settings if wanted."
