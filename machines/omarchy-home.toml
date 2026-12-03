@@ -2,7 +2,7 @@
 name = "omarchy-home"
 hostname = "omarchy-home"
 omarchy = "4.5.0-3"
-updated = "2026-12-03T18:02:03+00:00"
+updated = "2026-12-03T18:16:20+00:00"
 install = "8110ba386125ef78"
 
 [features]
